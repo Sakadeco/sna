@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jeu du Serpent</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 10px;
+        }
+
+        .game-container {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 100%;
+            width: 100%;
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 2em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .mode-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .mode-btn {
+            padding: 10px 20px;
+            font-size: 1em;
+            background: #f0f0f0;
+            color: #555;
+            border: 3px solid #ddd;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .mode-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .mode-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 15px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .score-item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        #canvas-container {
+            position: relative;
+            display: inline-block;
+            max-width: 100%;
+        }
+
+        canvas {
+            border: 4px solid #667eea;
+            border-radius: 10px;
+            background-color: #1a1a2e;
+            display: block;
+            margin: 0 auto;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            max-width: 100%;
+            height: auto;
+        }
+
+        .controls {
+            margin-top: 15px;
+            color: #555;
+            font-size: 0.85em;
+        }
+
+        /* Contrôles tactiles pour mobile */
+        .touch-controls {
+            display: none;
+            margin-top: 20px;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            max-width: 300px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .touch-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            padding: 20px;
+            font-size: 2em;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            transition: all 0.2s;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        .touch-btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+        }
+
+        .touch-btn.empty {
+            background: transparent;
+            box-shadow: none;
+        }
+
+        /* Media queries pour mobile */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.5em;
+            }
+
+            .game-container {
+                padding: 15px;
+            }
+
+            .mode-btn {
+                padding: 8px 15px;
+                font-size: 0.9em;
+            }
+
+            .score-item {
+                padding: 10px 15px;
+                font-size: 0.9em;
+            }
+
+            .controls {
+                font-size: 0.75em;
+            }
+
+            .touch-controls {
+                display: grid;
+            }
+
+            canvas {
+                width: 100% !important;
+                height: auto !important;
+            }
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 1.3em;
+            }
+
+            .mode-btn {
+                padding: 6px 12px;
+                font-size: 0.85em;
+            }
+
+            .score-item {
+                padding: 8px 12px;
+                font-size: 0.85em;
+            }
+        }
+
+        .game-over {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            display: none;
+            z-index: 1000;
+        }
+
+        .game-over.show {
+            display: block;
+        }
+
+        .game-over h2 {
+            color: #e74c3c;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+        }
+
+        .game-over p {
+            font-size: 1.3em;
+            margin: 10px 0;
+            color: #555;
+        }
+
+        .restart-btn {
+            margin-top: 20px;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .restart-btn:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🐍 Jeu du Serpent</h1>
+        
+        <div class="mode-buttons">
+            <button class="mode-btn active" id="playerBtn" onclick="setMode('player')">🎮 Moi-même</button>
+            <button class="mode-btn" id="aiBtn" onclick="setMode('ai')">🤖 IA qui joue</button>
+            <button class="mode-btn" id="pauseBtn" onclick="togglePause()">⏸️ Pause</button>
+        </div>
+
+        <div class="score-board">
+            <div class="score-item">
+                Niveau: <span id="level">1</span>
+            </div>
+            <div class="score-item">
+                Score: <span id="score">0</span>
+            </div>
+            <div class="score-item" style="cursor: pointer;" onclick="resetHighScore()" title="Cliquez pour réinitialiser">
+                Record: <span id="highScore">0</span> 🔄
+            </div>
+        </div>
+
+        <div id="canvas-container">
+            <canvas id="gameCanvas" width="600" height="600"></canvas>
+        </div>
+        
+        <div class="touch-controls" id="touchControls">
+            <div class="touch-btn empty"></div>
+            <button class="touch-btn" onclick="handleTouch('up')">⬆️</button>
+            <div class="touch-btn empty"></div>
+            <button class="touch-btn" onclick="handleTouch('left')">⬅️</button>
+            <button class="touch-btn" onclick="handleTouch('down')">⬇️</button>
+            <button class="touch-btn" onclick="handleTouch('right')">➡️</button>
+        </div>
+        
+        <div class="controls">
+            <p>🎮 Utilisez les flèches du clavier pour diriger le serpent</p>
+            <p>⬆️ ⬇️ ⬅️ ➡️</p>
+            <p>⏸️ Espace ou Échap pour pause</p>
+            <p id="mobileHint" style="display: none;">📱 Utilisez les boutons ci-dessus sur mobile</p>
+        </div>
+    </div>
+
+    <div class="game-over" id="gameOver">
+        <h2 id="gameOverTitle">Game Over! 💀</h2>
+        <p id="gameOverMessage">Score final: <strong id="finalScore">0</strong></p>
+        <p id="gameOverReason"></p>
+        <button class="restart-btn" onclick="restartGame()">Rejouer</button>
+    </div>
+
+    <div class="game-over" id="levelComplete">
+        <h2 style="color: #4CAF50;">🎉 Niveau terminé! 🎉</h2>
+        <p>Niveau <strong id="completedLevel">1</strong> terminé!</p>
+        <p>Score: <strong id="levelScore">0</strong></p>
+        <button class="restart-btn" onclick="nextLevel()">Niveau suivant ➡️</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const levelElement = document.getElementById('level');
+        const highScoreElement = document.getElementById('highScore');
+        const gameOverElement = document.getElementById('gameOver');
+        const levelCompleteElement = document.getElementById('levelComplete');
+        const finalScoreElement = document.getElementById('finalScore');
+        const gameOverReasonElement = document.getElementById('gameOverReason');
+
+        // Rendre le canvas responsive
+        function resizeCanvas() {
+            const container = document.getElementById('canvas-container');
+            const maxSize = Math.min(600, window.innerWidth - 40, window.innerHeight - 400);
+            canvas.style.width = maxSize + 'px';
+            canvas.style.height = maxSize + 'px';
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Détecter si on est sur mobile
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 768;
+        if (isMobile) {
+            document.getElementById('mobileHint').style.display = 'block';
+        }
+
+        const gridSize = 20;
+        const tileCount = canvas.width / gridSize;
+
+        let snake = [{ x: 10, y: 10 }];
+        let velocityX = 1;
+        let velocityY = 0;
+        let apples = [];
+        let bombs = [];
+        let score = 0;
+        let level = 1;
+        let highScore = localStorage.getItem('snakeHighScore') || 0;
+        let gameRunning = true;
+        let gameSpeed = 100;
+        let aiMode = false;
+        let gamePaused = false;
+
+        // Cycle hamiltonien - chemin qui visite chaque case une fois
+        let hamiltonPath = [];
+        let hamiltonIndex = new Map();
+
+        highScoreElement.textContent = highScore;
+
+        // Créer le cycle hamiltonien (serpentin)
+        function createHamiltonPath() {
+            hamiltonPath = [];
+            hamiltonIndex.clear();
+            
+            let index = 0;
+            for (let y = 0; y < tileCount; y++) {
+                if (y % 2 === 0) {
+                    for (let x = 0; x < tileCount; x++) {
+                        hamiltonPath.push({ x, y });
+                        hamiltonIndex.set(`${x},${y}`, index++);
+                    }
+                } else {
+                    for (let x = tileCount - 1; x >= 0; x--) {
+                        hamiltonPath.push({ x, y });
+                        hamiltonIndex.set(`${x},${y}`, index++);
+                    }
+                }
+            }
+        }
+
+        // Changer de mode
+        function setMode(mode) {
+            aiMode = (mode === 'ai');
+            document.getElementById('playerBtn').classList.toggle('active', mode === 'player');
+            document.getElementById('aiBtn').classList.toggle('active', mode === 'ai');
+            restartGame();
+        }
+
+        // Mettre en pause / reprendre
+        function togglePause() {
+            gamePaused = !gamePaused;
+            const pauseBtn = document.getElementById('pauseBtn');
+            
+            if (gamePaused) {
+                pauseBtn.textContent = '▶️ Reprendre';
+                pauseBtn.classList.add('active');
+            } else {
+                pauseBtn.textContent = '⏸️ Pause';
+                pauseBtn.classList.remove('active');
+                gameLoop(); // Relancer la boucle
+            }
+        }
+
+        // Réinitialiser le record
+        function resetHighScore() {
+            highScore = 0;
+            localStorage.setItem('snakeHighScore', '0');
+            highScoreElement.textContent = '0';
+            alert('Record réinitialisé à 0 !');
+        }
+
+        // Gérer les contrôles tactiles
+        function handleTouch(direction) {
+            if (aiMode || gamePaused) return;
+            
+            switch(direction) {
+                case 'up':
+                    if (velocityY !== 1) {
+                        velocityX = 0;
+                        velocityY = -1;
+                    }
+                    break;
+                case 'down':
+                    if (velocityY !== -1) {
+                        velocityX = 0;
+                        velocityY = 1;
+                    }
+                    break;
+                case 'left':
+                    if (velocityX !== 1) {
+                        velocityX = -1;
+                        velocityY = 0;
+                    }
+                    break;
+                case 'right':
+                    if (velocityX !== -1) {
+                        velocityX = 1;
+                        velocityY = 0;
+                    }
+                    break;
+            }
+        }
+
+        // Dessiner le serpent
+        function drawSnake() {
+            snake.forEach((segment, index) => {
+                if (index === 0) {
+                    ctx.fillStyle = aiMode ? '#2196F3' : '#4CAF50';
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = aiMode ? '#2196F3' : '#4CAF50';
+                } else {
+                    ctx.fillStyle = aiMode ? '#64B5F6' : '#8BC34A';
+                    ctx.shadowBlur = 5;
+                    ctx.shadowColor = aiMode ? '#64B5F6' : '#8BC34A';
+                }
+                
+                ctx.fillRect(
+                    segment.x * gridSize + 2,
+                    segment.y * gridSize + 2,
+                    gridSize - 4,
+                    gridSize - 4
+                );
+                ctx.shadowBlur = 0;
+            });
+        }
+
+        // Dessiner les pommes
+        function drawApples() {
+            apples.forEach(apple => {
+                ctx.fillStyle = '#FF5252';
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = '#FF5252';
+                ctx.beginPath();
+                ctx.arc(
+                    apple.x * gridSize + gridSize / 2,
+                    apple.y * gridSize + gridSize / 2,
+                    gridSize / 2 - 2,
+                    0,
+                    Math.PI * 2
+                );
+                ctx.fill();
+                ctx.shadowBlur = 0;
+
+                ctx.fillStyle = '#8D6E63';
+                ctx.fillRect(
+                    apple.x * gridSize + gridSize / 2 - 1,
+                    apple.y * gridSize + 2,
+                    2,
+                    5
+                );
+            });
+        }
+
+        // Dessiner les bombes
+        function drawBombs() {
+            const currentTime = Date.now();
+            bombs.forEach(bomb => {
+                const timeLeft = 15000 - (currentTime - bomb.spawnTime);
+                const opacity = timeLeft > 5000 ? 1 : 0.3 + (Math.sin(currentTime / 100) * 0.7);
+                
+                ctx.fillStyle = `rgba(50, 50, 50, ${opacity})`;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = 'rgba(255, 0, 0, 0.5)';
+                ctx.beginPath();
+                ctx.arc(
+                    bomb.x * gridSize + gridSize / 2,
+                    bomb.y * gridSize + gridSize / 2,
+                    gridSize / 2 - 3,
+                    0,
+                    Math.PI * 2
+                );
+                ctx.fill();
+                
+                ctx.strokeStyle = `rgba(139, 69, 19, ${opacity})`;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(bomb.x * gridSize + gridSize / 2, bomb.y * gridSize + 3);
+                ctx.lineTo(bomb.x * gridSize + gridSize / 2 + 3, bomb.y * gridSize);
+                ctx.stroke();
+                
+                ctx.fillStyle = `rgba(255, 165, 0, ${opacity})`;
+                ctx.beginPath();
+                ctx.arc(
+                    bomb.x * gridSize + gridSize / 2 + 3,
+                    bomb.y * gridSize,
+                    2,
+                    0,
+                    Math.PI * 2
+                );
+                ctx.fill();
+                
+                ctx.shadowBlur = 0;
+                
+                if (timeLeft > 0) {
+                    const seconds = Math.ceil(timeLeft / 1000);
+                    ctx.fillStyle = 'white';
+                    ctx.font = 'bold 12px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(seconds, bomb.x * gridSize + gridSize / 2, bomb.y * gridSize + gridSize / 2 + 4);
+                }
+            });
+        }
+
+        // Vérifier si une position est libre
+        function isPositionFree(x, y) {
+            for (let segment of snake) {
+                if (segment.x === x && segment.y === y) return false;
+            }
+            for (let apple of apples) {
+                if (apple.x === x && apple.y === y) return false;
+            }
+            for (let bomb of bombs) {
+                if (bomb.x === x && bomb.y === y) return false;
+            }
+            return true;
+        }
+
+        // Générer des pommes
+        function generateApples() {
+            let freeSpaces = [];
+            
+            for (let x = 0; x < tileCount; x++) {
+                for (let y = 0; y < tileCount; y++) {
+                    if (isPositionFree(x, y)) {
+                        freeSpaces.push({ x, y });
+                    }
+                }
+            }
+
+            if (freeSpaces.length === 0) {
+                levelComplete();
+                return false;
+            }
+
+            const numApples = Math.floor(Math.random() * 10) + 1;
+            
+            apples = [];
+            for (let i = 0; i < Math.min(numApples, freeSpaces.length); i++) {
+                const randomIndex = Math.floor(Math.random() * freeSpaces.length);
+                apples.push(freeSpaces[randomIndex]);
+                freeSpaces.splice(randomIndex, 1);
+            }
+
+            if (Math.random() < 0.3 && freeSpaces.length > 0) {
+                const randomIndex = Math.floor(Math.random() * freeSpaces.length);
+                bombs.push({
+                    x: freeSpaces[randomIndex].x,
+                    y: freeSpaces[randomIndex].y,
+                    spawnTime: Date.now()
+                });
+            }
+
+            return true;
+        }
+
+        // Mettre à jour les bombes
+        function updateBombs() {
+            const currentTime = Date.now();
+            bombs = bombs.filter(bomb => (currentTime - bomb.spawnTime) < 15000);
+        }
+
+        // IA avec cycle hamiltonien - NE PERD JAMAIS
+        function aiMove() {
+            if (!aiMode) return;
+
+            const head = snake[0];
+            
+            // Obtenir notre position dans le cycle
+            const headKey = `${head.x},${head.y}`;
+            let headIndex = hamiltonIndex.get(headKey);
+            
+            // Si pas sur le chemin, trouver la position la plus proche
+            if (headIndex === undefined) {
+                let minDist = Infinity;
+                for (let i = 0; i < hamiltonPath.length; i++) {
+                    const pos = hamiltonPath[i];
+                    const dist = Math.abs(pos.x - head.x) + Math.abs(pos.y - head.y);
+                    if (dist < minDist) {
+                        minDist = dist;
+                        headIndex = i;
+                    }
+                }
+            }
+
+            // Suivre le cycle hamiltonien
+            const nextIndex = (headIndex + 1) % hamiltonPath.length;
+            const nextPos = hamiltonPath[nextIndex];
+            
+            // Calculer la direction
+            const dx = nextPos.x - head.x;
+            const dy = nextPos.y - head.y;
+            
+            // Vérifier si le mouvement est sûr
+            const isSafe = (x, y) => {
+                if (x < 0 || x >= tileCount || y < 0 || y >= tileCount) return false;
+                
+                for (let i = 0; i < snake.length - 1; i++) {
+                    if (snake[i].x === x && snake[i].y === y) return false;
+                }
+                
+                for (let bomb of bombs) {
+                    if (bomb.x === x && bomb.y === y) return false;
+                }
+                
+                return true;
+            };
+
+            // Si le mouvement hamiltonien est sûr, le prendre
+            if (isSafe(nextPos.x, nextPos.y) && !(dx === -velocityX && dy === -velocityY)) {
+                if (dx !== 0) {
+                    velocityX = dx;
+                    velocityY = 0;
+                } else if (dy !== 0) {
+                    velocityX = 0;
+                    velocityY = dy;
+                }
+                return;
+            }
+
+            // Sinon, trouver un mouvement sûr
+            const directions = [
+                { x: 0, y: -1, vx: 0, vy: -1 },
+                { x: 0, y: 1, vx: 0, vy: 1 },
+                { x: -1, y: 0, vx: -1, vy: 0 },
+                { x: 1, y: 0, vx: 1, vy: 0 }
+            ];
+
+            for (let dir of directions) {
+                const newX = head.x + dir.x;
+                const newY = head.y + dir.y;
+                
+                if (dir.vx === -velocityX && dir.vy === -velocityY) continue;
+                
+                if (isSafe(newX, newY)) {
+                    velocityX = dir.vx;
+                    velocityY = dir.vy;
+                    return;
+                }
+            }
+        }
+
+        // Déplacer le serpent
+        function moveSnake() {
+            if (!gameRunning || gamePaused) return;
+
+            if (aiMode) {
+                aiMove();
+            }
+
+            const head = { x: snake[0].x + velocityX, y: snake[0].y + velocityY };
+
+            if (head.x < 0 || head.x >= tileCount || head.y < 0 || head.y >= tileCount) {
+                if (!aiMode) {
+                    endGame("Vous avez touché le bord! 🧱");
+                }
+                return;
+            }
+
+            for (let segment of snake) {
+                if (head.x === segment.x && head.y === segment.y) {
+                    if (!aiMode) {
+                        endGame("Vous vous êtes mordu la queue! 🐍");
+                    }
+                    return;
+                }
+            }
+
+            for (let bomb of bombs) {
+                if (head.x === bomb.x && head.y === bomb.y) {
+                    endGame("💣 BOOM! Vous avez mangé une bombe!");
+                    return;
+                }
+            }
+
+            snake.unshift(head);
+
+            let ateApple = false;
+            for (let i = apples.length - 1; i >= 0; i--) {
+                if (head.x === apples[i].x && head.y === apples[i].y) {
+                    score++;
+                    scoreElement.textContent = score;
+                    
+                    if (score > highScore) {
+                        highScore = score;
+                        highScoreElement.textContent = highScore;
+                        localStorage.setItem('snakeHighScore', highScore);
+                    }
+                    
+                    apples.splice(i, 1);
+                    ateApple = true;
+                    
+                    if (score % 5 === 0 && gameSpeed > 50) {
+                        gameSpeed -= 5;
+                    }
+                    break;
+                }
+            }
+
+            if (!ateApple) {
+                snake.pop();
+            }
+
+            if (apples.length === 0) {
+                const hasSpace = generateApples();
+                if (!hasSpace) return;
+            }
+
+            updateBombs();
+        }
+
+        function levelComplete() {
+            gameRunning = false;
+            document.getElementById('completedLevel').textContent = level;
+            document.getElementById('levelScore').textContent = score;
+            levelCompleteElement.classList.add('show');
+        }
+
+        function nextLevel() {
+            level++;
+            levelElement.textContent = level;
+            levelCompleteElement.classList.remove('show');
+            
+            snake = [{ x: 10, y: 10 }];
+            velocityX = 1;
+            velocityY = 0;
+            apples = [];
+            bombs = [];
+            gameSpeed = Math.max(50, 100 - (level * 10));
+            gameRunning = true;
+            
+            generateApples();
+            draw();
+            gameLoop();
+        }
+
+        function endGame(reason) {
+            gameRunning = false;
+            finalScoreElement.textContent = score;
+            gameOverReasonElement.textContent = reason;
+            gameOverElement.classList.add('show');
+        }
+
+        function restartGame() {
+            snake = [{ x: 10, y: 10 }];
+            velocityX = 1;
+            velocityY = 0;
+            apples = [];
+            bombs = [];
+            score = 0;
+            level = 1;
+            gameSpeed = 100;
+            gameRunning = true;
+            gamePaused = false;
+            scoreElement.textContent = score;
+            levelElement.textContent = level;
+            gameOverElement.classList.remove('show');
+            levelCompleteElement.classList.remove('show');
+            
+            // Réinitialiser le bouton pause
+            const pauseBtn = document.getElementById('pauseBtn');
+            pauseBtn.textContent = '⏸️ Pause';
+            pauseBtn.classList.remove('active');
+            
+            generateApples();
+            
+            draw();
+            gameLoop();
+        }
+
+        function draw() {
+            ctx.fillStyle = '#1a1a2e';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = '#2a2a3e';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < tileCount; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * gridSize, 0);
+                ctx.lineTo(i * gridSize, canvas.height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i * gridSize);
+                ctx.lineTo(canvas.width, i * gridSize);
+                ctx.stroke();
+            }
+
+            drawApples();
+            drawBombs();
+            drawSnake();
+        }
+
+        function gameLoop() {
+            if (!gameRunning) return;
+            
+            if (!gamePaused) {
+                moveSnake();
+                draw();
+            }
+            
+            setTimeout(gameLoop, gameSpeed);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === ' ' || e.key === 'Escape') {
+                togglePause();
+                e.preventDefault();
+                return;
+            }
+            
+            if (aiMode || gamePaused) return;
+            
+            switch(e.key) {
+                case 'ArrowUp':
+                    if (velocityY !== 1) {
+                        velocityX = 0;
+                        velocityY = -1;
+                    }
+                    e.preventDefault();
+                    break;
+                case 'ArrowDown':
+                    if (velocityY !== -1) {
+                        velocityX = 0;
+                        velocityY = 1;
+                    }
+                    e.preventDefault();
+                    break;
+                case 'ArrowLeft':
+                    if (velocityX !== 1) {
+                        velocityX = -1;
+                        velocityY = 0;
+                    }
+                    e.preventDefault();
+                    break;
+                case 'ArrowRight':
+                    if (velocityX !== -1) {
+                        velocityX = 1;
+                        velocityY = 0;
+                    }
+                    e.preventDefault();
+                    break;
+            }
+        });
+
+        createHamiltonPath();
+        generateApples();
+        draw();
+        gameLoop();
+    </script>
+</body>
+</html>
